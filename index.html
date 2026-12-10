@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M&amp;Sullivan — Recruitment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@azure/msal-browser@3.10.0/lib/msal-browser.min.js"></script>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --line:#e4e7ec; --text:#1d2433; --muted:#667085;
+  --brand:#1f3a5f; --brand2:#2f5b8f; --accent:#e8eef6;
+  --ok:#12805c; --okbg:#e6f4ee; --bad:#b42318; --badbg:#fdecea; --warn:#b54708; --warnbg:#fef3e2;
+  --r:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+button,input,select,textarea{font:inherit}
+a{color:var(--brand2)}
+.hidden{display:none!important}
+
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:40px 44px;text-align:center;max-width:380px;width:100%}
+.login-card h1{margin:12px 0 4px;font-size:22px}
+.login-card p{color:var(--muted);margin:0 0 24px}
+.logo{width:52px;height:52px;border-radius:12px;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+
+/* layout */
+#app{display:flex;min-height:100vh}
+.side{width:230px;background:var(--brand);color:#dfe7f2;padding:18px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side .brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:600}
+.side .brand .logo{width:34px;height:34px;font-size:14px;background:#fff;color:var(--brand)}
+.side .sec{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;padding:14px 10px 6px}
+.side a.nav{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;color:#dfe7f2;text-decoration:none;cursor:pointer}
+.side a.nav:hover{background:rgba(255,255,255,.08)}
+.side a.nav.active{background:rgba(255,255,255,.16);color:#fff;font-weight:500}
+.side .me{margin-top:auto;padding:10px;border-top:1px solid rgba(255,255,255,.15);font-size:12px}
+.side .me b{display:block;color:#fff;font-weight:500;font-size:13px}
+main{flex:1;min-width:0;padding:22px 28px 40px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top h2{margin:0;font-size:20px;flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--text)}
+.btn:hover{background:#f9fafb}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand2)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* cards */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.kpi .n{font-size:28px;font-weight:600}
+.kpi .l{color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.bar{display:flex;align-items:center;gap:10px;margin:7px 0}
+.bar .lab{width:120px;font-size:13px}
+.bar .track{flex:1;background:#f0f2f5;border-radius:6px;height:20px;overflow:hidden}
+.bar .fill{background:var(--brand2);height:100%;border-radius:6px}
+.bar .v{width:32px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* tabs & toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:#eceff3;padding:3px;border-radius:9px}
+.tabs button{border:0;background:none;padding:6px 14px;border-radius:7px;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--text);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.search{border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-width:220px;background:#fff}
+.spacer{flex:1}
+
+/* table */
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:12.5px;background:#fafbfc;position:sticky;top:0}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f8fafc}
+.tablewrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:calc(100vh - 190px)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;background:var(--accent);color:var(--brand);white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)} .pill.warn{background:var(--warnbg);color:var(--warn)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d0d5dd;margin-right:6px}
+.dot.new{background:#2e90fa}
+.muted{color:var(--muted)}
+
+/* board */
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;min-height:calc(100vh - 200px)}
+.col{flex:0 0 220px;background:#eceff3;border-radius:var(--r);padding:8px;display:flex;flex-direction:column}
+.col.drop{outline:2px dashed var(--brand2)}
+.col h4{margin:4px 6px 8px;font-size:13px;display:flex;justify-content:space-between}
+.col h4 span{color:var(--muted);font-weight:400}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:#b9c4d4}
+.card .id{font-size:11.5px;color:var(--muted)}
+.card .nm{font-weight:500;margin:2px 0}
+.card .ps{font-size:12px;color:var(--muted)}
+.card .ft{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+
+/* drawer & modal */
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.35);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;z-index:21;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+.drawer header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.drawer header h3{margin:0;font-size:18px}
+.drawer .body{flex:1;overflow:auto;padding:4px 20px 20px}
+.drawer footer{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+fieldset{border:0;border-top:1px solid var(--line);margin:14px 0 0;padding:12px 0 0}
+legend{font-weight:600;font-size:13.5px;padding-right:8px;color:var(--brand)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.form .full{grid-column:1/-1}
+.f label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#fff}
+.f textarea{min-height:64px;resize:vertical}
+.f input[readonly]{background:#f6f7f9}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:14px;z-index:21;width:min(760px,94vw);max-height:90vh;display:flex;flex-direction:column}
+.modal header{padding:16px 20px;border-bottom:1px solid var(--line);font-weight:600;font-size:16px}
+.modal .body{overflow:auto;padding:16px 20px}
+.modal footer{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 18px;border-radius:9px;z-index:40;font-size:13.5px}
+.loading{padding:40px;text-align:center;color:var(--muted)}
+.banner{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:13px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.side{width:64px}.side .brand span,.side .sec,.side a.nav span,.side .me{display:none}}
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <div class="login-card">
+    <div class="logo">M&amp;S</div>
+    <h1>Recruitment System</h1>
+    <p>ระบบสรรหาบุคลากร M&amp;Sullivan</p>
+    <button class="btn primary" style="width:100%;padding:11px" onclick="signIn()">เข้าสู่ระบบด้วย Microsoft</button>
+    <p id="loginErr" class="muted" style="margin-top:14px;font-size:12.5px"></p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside class="side">
+    <div class="brand"><div class="logo">M&amp;S</div><span>Recruitment</span></div>
+    <div class="sec">ภาพรวม</div>
+    <a class="nav" data-page="dashboard">📊 <span>Dashboard</span></a>
+    <div class="sec">จัดการ</div>
+    <a class="nav" data-page="candidates">👥 <span>ผู้สมัคร</span></a>
+    <a class="nav" data-page="add">➕ <span>เพิ่มผู้สมัคร</span></a>
+    <a class="nav" data-page="positions">💼 <span>ตำแหน่งงาน</span></a>
+    <div class="me"><b id="meName">-</b><span id="meMail"></span><br><a href="#" onclick="signOut();return false" style="color:#dfe7f2">ออกจากระบบ</a></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+/* ============ CONFIG ============ */
+const CONFIG = {
+  clientId: 'c7aa8ab7-a9d7-40e1-b640-9630e848714d',            // Entra app registration (SPA)
+  tenantId: 'd048c2b6-81bf-4ac9-90d7-d725bb19581b',
+  siteId:   'mandsullivan.sharepoint.com,699d1b75-da27-4da6-8d4c-043f69d9a02a,6ef18fe7-ea71-4e0c-974d-ea881c2bd6df',
+  candidatesListId: '2e5943e4-34b5-48b8-9e0c-2910dbcd5beb',
+  positionsListId:  '86e46983-8d6c-443c-b996-a28d7996c803',
+  driveId: 'b!dRudaSfapk2NTAQ_admgKueP8W5x6gxOl03qiBwr1t-axjEUoklLR72lPmENUkLk',
+  resumeRoot: '1. Recruitment/2. Resume สมัครงาน',
+  resumeFolders: { BD:'1. BD', IA:'2. IA', PM:'3. PM', BA:'5. BA', Intern:'4. Intern' },
+  caseRoot: '1. Recruitment/3. Case assignment/Case ผู้สมัคร',
+  caseGroups: ['IA','PM'],                         // groups that have a case step
+  caseBusinessDays: 5,
+  // last sequence already used per prefix, so new IDs continue from the old tracker, e.g. {'IA2569':25}
+  idSeed: {},
+  scopes: ['User.Read','Sites.ReadWrite.All','Files.ReadWrite.All']
+};
+
+const STAGES = ['สมัครเข้ามา','คัดกรอง CV','โทรพรีสกรีน','ส่ง Case','ตรวจ Case','นัดสัมภาษณ์','สัมภาษณ์','Offer','ตอบรับ Offer','ไม่ดำเนินการต่อ'];
+const CASE_STAGES = ['ส่ง Case','ตรวจ Case'];
+const GROUPS = ['BD','IA','PM','BA'];
+const SOURCES = ['JobsDB','Email (career@)','Website','Facebook','Google Form (Intern)','LinkedIn','Referral','Other'];
+const RESULTS = ['','Pass','Fail','Hold'];
+const OFFER = ['','รอส่ง Offer','ส่ง Offer แล้ว','ตอบรับ','ปฏิเสธ'];
+const PRIORITY = ['ด่วน','ปกติ','ต่ำ'];
+const POS_STATUS = ['เปิดรับ','ปิดรับ'];
+const LEVELS = ['Intern','Associate','Senior','Manager'];
+// Positions list was imported from Excel, so its internal names are field_N
+const PF = {PositionID:'field_0',JobGroup:'field_2',JobType:'field_3',JobLevel:'field_4',HiringManager:'field_5',Headcount:'field_6',PostedDate:'field_7',TargetStartDate:'field_8',PositionStatus:'field_9',Owner:'field_10',Channels:'field_11',SalaryMin:'field_12',SalaryMax:'field_13',JD:'field_14',Requirement:'field_15',Notes:'field_16'};
+
+const DEMO = new URLSearchParams(location.search).has('demo');
+
+/* ============ STATE ============ */
+const S = { page:'dashboard', candidates:[], positions:[], tab:'all', view:'board', q:'', me:null };
+
+/* ============ AUTH ============ */
+let pca, account;
+async function initAuth(){
+  if (DEMO) { S.me={displayName:'Demo HR',mail:'demo@mandsullivan.com'}; return true; }
+  if (!window.msal){ showLogin('โหลดระบบ login ไม่ได้ ลองรีเฟรชหน้า'); return false; }
+  pca = new window.msal.PublicClientApplication({
+    auth:{ clientId:CONFIG.clientId, authority:'https://login.microsoftonline.com/'+CONFIG.tenantId, redirectUri: location.origin + location.pathname.replace(/index\.html$/,'') },
+    cache:{ cacheLocation:'localStorage' }
+  });
+  await pca.initialize();
+  const res = await pca.handleRedirectPromise().catch(e=>{ showLogin(e.message); });
+  account = res?.account || pca.getAllAccounts()[0];
+  if (!account){ showLogin(); return false; }
+  pca.setActiveAccount(account);
+  return true;
+}
+function showLogin(err){ document.getElementById('login').classList.remove('hidden'); document.getElementById('app').classList.add('hidden'); if(err) document.getElementById('loginErr').textContent=err; }
+async function signIn(){
+  try { const r = await pca.loginPopup({scopes:CONFIG.scopes}); account=r.account; pca.setActiveAccount(account); start(); }
+  catch(e){ if(/popup/i.test(e.errorCode||e.message)) pca.loginRedirect({scopes:CONFIG.scopes}); else document.getElementById('loginErr').textContent=e.message; }
+}
+function signOut(){ if(DEMO) return location.reload(); pca.logoutPopup({account}).finally(()=>location.reload()); }
+async function token(){
+  try { return (await pca.acquireTokenSilent({scopes:CONFIG.scopes,account})).accessToken; }
+  catch(e){ return (await pca.acquireTokenPopup({scopes:CONFIG.scopes})).accessToken; }
+}
+
+/* ============ GRAPH ============ */
+const G = 'https://graph.microsoft.com/v1.0';
+async function gfetch(path, opt={}){
+  const t = await token();
+  const r = await fetch(path.startsWith('http')?path:G+path, {...opt, headers:{Authorization:'Bearer '+t, ...(opt.body && !(opt.body instanceof Blob) ? {'Content-Type':'application/json'}:{}), ...(opt.headers||{})}});
+  if (!r.ok){ const tx = await r.text(); throw new Error(r.status+' '+tx.slice(0,300)); }
+  return r.status===204 ? null : r.json();
+}
+async function listAll(listId){
+  let url = `/sites/${CONFIG.siteId}/lists/${listId}/items?expand=fields&$top=999`, out=[];
+  while(url){ const j = await gfetch(url); out.push(...j.value); url = j['@odata.nextLink']; }
+  return out.map(i=>({id:i.id, ...i.fields}));
+}
+const listPath = id => `/sites/${CONFIG.siteId}/lists/${id}/items`;
+async function createItem(listId, fields){ const j = await gfetch(listPath(listId), {method:'POST', body:JSON.stringify({fields})}); return {id:j.id, ...j.fields}; }
+async function updateItem(listId, id, fields){ return gfetch(`${listPath(listId)}/${id}/fields`, {method:'PATCH', body:JSON.stringify(fields)}); }
+async function uploadFile(folderPath, fileName, file){
+  const p = encodeURI(`${folderPath}/${fileName}`).replace(/#/g,'%23');
+  if (file.size < 4*1024*1024){
+    return gfetch(`/drives/${CONFIG.driveId}/root:/${p}:/content?@microsoft.graph.conflictBehavior=rename`, {method:'PUT', body:file});
+  }
+  const s = await gfetch(`/drives/${CONFIG.driveId}/root:/${p}:/createUploadSession`, {method:'POST', body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'rename'}})});
+  const CH = 5*320*1024; let res;
+  for (let i=0;i<file.size;i+=CH){
+    const chunk = file.slice(i, Math.min(i+CH,file.size));
+    const r = await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${i}-${i+chunk.size-1}/${file.size}`},body:chunk});
+    if(!r.ok && r.status!==202) throw new Error('upload '+r.status);
+    res = await r.json();
+  }
+  return res;
+}
+
+/* ============ DATA ============ */
+async function loadAll(){
+  if (DEMO){ demoData(); return; }
+  const [c,p] = await Promise.all([listAll(CONFIG.candidatesListId), listAll(CONFIG.positionsListId)]);
+  S.candidates = c;
+  S.positions = p.map(x=>{ const o={id:x.id, Title:(x.Title||'').trim()}; for(const k in PF) o[k]=x[PF[k]]; return o; });
+}
+function posToFields(o){ const f={Title:o.Title}; for(const k in PF) if(o[k]!==undefined) f[PF[k]]=o[k]; return f; }
+
+/* ============ HELPERS ============ */
+const $ = s => document.querySelector(s);
+const esc = s => (s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),3000); }
+// SharePoint date (UTC ISO) -> yyyy-mm-dd in the browser's local time
+function d2in(v){ if(!v) return ''; const d=new Date(v); if(isNaN(d)) return ''; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// yyyy-mm-dd -> ISO at local noon so the day never shifts
+function in2d(v){ if(!v) return null; const [y,m,d]=v.split('-').map(Number); return new Date(y,m-1,d,12).toISOString(); }
+function fmtD(v){ if(!v) return ''; const d=new Date(v); return isNaN(d)?'':d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}); }
+function addBusinessDays(dateIso, n){ const d=new Date(dateIso); let k=0; while(k<n){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w!==0&&w!==6) k++; } return d.toISOString(); }
+const today0 = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
+function groupOf(c){ return c.JobType==='Intern' ? 'Intern' : c.JobGroup; }
+function hasCase(c){ return c.JobType!=='Intern' && CONFIG.caseGroups.includes(c.JobGroup); }
+function resPill(v){ if(!v) return ''; return `<span class="pill ${v==='Pass'?'ok':v==='Fail'?'bad':'warn'}">${esc(v)}</span>`; }
+function stagePill(s){ return `<span class="pill ${s==='ไม่ดำเนินการต่อ'?'bad':s==='ตอบรับ Offer'?'ok':''}">${esc(s||'-')}</span>`; }
+function caseStatus(c){
+  if (c.Stage!=='ส่ง Case' || !c.CaseDueDate || c.CaseReturnedDate) return '';
+  const due = new Date(d2in(c.CaseDueDate)); const diff = Math.round((due - today0())/86400000);
+  if (diff<0) return `<span class="pill bad">Case เลยกำหนด ${-diff} วัน</span>`;
+  if (diff<=1) return `<span class="pill warn">Case ครบกำหนด${diff===0?'วันนี้':'พรุ่งนี้'}</span>`;
+  return `<span class="pill">Case ครบ ${fmtD(c.CaseDueDate)}</span>`;
+}
+function nextId(jobGroup, jobType){
+  const prefix = (jobType==='Intern'?'IN':'') + jobGroup + (new Date().getFullYear()+543);
+  let max = CONFIG.idSeed[prefix] || 0;
+  for (const c of S.candidates){ const m = (c.CandidateID||'').match(new RegExp('^'+prefix+'-(\\d+)$')); if (m) max = Math.max(max, +m[1]); }
+  return `${prefix}-${String(max+1).padStart(2,'0')}`;
+}
+function sel(name, opts, val, attrs=''){ return `<select name="${name}" ${attrs}>${opts.map(o=>`<option ${o==(val??'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`; }
+function inp(name, val, type='text', attrs=''){ return `<input name="${name}" type="${type}" value="${esc(type==='date'?d2in(val):val??'')}" ${attrs}>`; }
+function f(label, html, cls=''){ return `<div class="f ${cls}"><label>${label}</label>${html}</div>`; }
+
+/* ============ ROUTER ============ */
+function go(p){ S.page=p; document.querySelectorAll('.nav').forEach(a=>a.classList.toggle('active',a.dataset.page===p)); render(); }
+function render(){ ({dashboard:renderDash,candidates:renderCands,add:renderAdd,positions:renderPositions})[S.page](); }
+document.querySelectorAll('.nav').forEach(a=>a.onclick=()=>go(a.dataset.page));
+
+/* ============ DASHBOARD ============ */
+function renderDash(){
+  const C=S.candidates, active=C.filter(c=>!['ไม่ดำเนินการต่อ','ตอบรับ Offer'].includes(c.Stage));
+  const week=new Date(Date.now()-7*86400000);
+  const overdue=C.filter(c=>c.Stage==='ส่ง Case'&&c.CaseDueDate&&!c.CaseReturnedDate&&new Date(d2in(c.CaseDueDate))<today0());
+  const openPos=S.positions.filter(p=>p.PositionStatus==='เปิดรับ');
+  const max=Math.max(1,...STAGES.map(s=>C.filter(c=>c.Stage===s).length));
+  const upcoming=C.filter(c=>c.InterviewDate&&new Date(d2in(c.InterviewDate))>=today0()&&!['ไม่ดำเนินการต่อ'].includes(c.Stage)).sort((a,b)=>new Date(a.InterviewDate)-new Date(b.InterviewDate));
+  const todo=[...overdue, ...C.filter(c=>c.Stage==='สมัครเข้ามา' && c.IsRead!=='Yes')];
+  $('#main').innerHTML = `
+  <div class="top"><h2>Dashboard</h2><button class="btn" onclick="refresh()">↻ รีเฟรช</button></div>
+  ${DEMO?'<div class="banner">โหมดตัวอย่าง: ข้อมูลสมมติ ไม่ได้เชื่อม SharePoint</div>':''}
+  <div class="kpis">
+    <div class="kpi"><div class="n">${openPos.length}</div><div class="l">ตำแหน่งที่เปิดรับ</div></div>
+    <div class="kpi"><div class="n">${active.length}</div><div class="l">ผู้สมัครที่กำลังดำเนินการ</div></div>
+    <div class="kpi"><div class="n">${C.filter(c=>c.AppliedDate&&new Date(c.AppliedDate)>=week).length}</div><div class="l">สมัครใหม่ 7 วันล่าสุด</div></div>
+    <div class="kpi"><div class="n" style="color:${overdue.length?'var(--bad)':'inherit'}">${overdue.length}</div><div class="l">Case เลยกำหนด</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>ผู้สมัครแต่ละขั้น</h3>
+      ${STAGES.map(s=>{const n=C.filter(c=>c.Stage===s).length;return `<div class="bar"><div class="lab">${s}</div><div class="track"><div class="fill" style="width:${n/max*100}%"></div></div><div class="v">${n}</div></div>`}).join('')}
+    </div>
+    <div>
+      <div class="panel"><h3>ต้องทำต่อ</h3>
+        ${todo.length?todo.slice(0,8).map(c=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer" onclick="openCand('${c.id}')"><span class="dot ${c.IsRead!=='Yes'?'new':''}"></span><b style="font-weight:500">${esc(c.Title)}</b><span class="muted">${esc(c.CandidateID)}</span><span class="spacer"></span>${caseStatus(c)||'<span class="pill">ยังไม่ได้เปิดอ่าน</span>'}</div>`).join(''):'<div class="muted">ไม่มีงานค้าง</div>'}
+      </div>
+      <div class="panel"><h3>สัมภาษณ์ที่จะถึง</h3>
+        ${upcoming.length?upcoming.slice(0,6).map(c=>`<div style="display:flex;gap:8px;margin:6px 0;cursor:pointer" onclick="openCand('${c.id}')"><b style="font-weight:500;width:90px">${fmtD(c.InterviewDate)}</b>${esc(c.Title)} <span class="muted">· ${esc(c.Position)}</span></div>`).join(''):'<div class="muted">ยังไม่มีนัด</div>'}
+      </div>
+    </div>
+  </div>
+  <div class="panel"><h3>ตำแหน่งที่เปิดรับ</h3>
+    <table><tr><th>ตำแหน่ง</th><th>กลุ่ม</th><th>ผู้สมัครทั้งหมด</th><th>กำลังดำเนินการ</th></tr>
+    ${openPos.map(p=>{const cs=C.filter(c=>c.Position===p.Title);return `<tr><td>${esc(p.Title)}</td><td>${esc(p.JobGroup)} · ${esc(p.JobType)}</td><td>${cs.length}</td><td>${cs.filter(c=>!['ไม่ดำเนินการต่อ','ตอบรับ Offer'].includes(c.Stage)).length}</td></tr>`}).join('')}
+    </table></div>`;
+}
+
+/* ============ CANDIDATES ============ */
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return S.candidates.filter(c=>{
+    if (S.tab==='Intern' && c.JobType!=='Intern') return false;
+    if (GROUPS.includes(S.tab) && !(c.JobGroup===S.tab && c.JobType!=='Intern')) return false;
+    if (q && ![c.Title,c.CandidateID,c.Position,c.Email,c.Phone,c.University].some(v=>(v||'').toString().toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function renderCands(){
+  const tabs=['all',...GROUPS,'Intern'];
+  const list=filtered();
+  const showCase = !(S.tab==='BD'||S.tab==='Intern');
+  const stages = showCase?STAGES:STAGES.filter(s=>!CASE_STAGES.includes(s));
+  $('#main').innerHTML = `
+  <div class="top"><h2>ผู้สมัคร</h2><button class="btn" onclick="refresh()">↻</button><button class="btn primary" onclick="go('add')">+ เพิ่มผู้สมัคร</button></div>
+  <div class="toolbar">
+    <div class="tabs">${tabs.map(t=>`<button class="${S.tab===t?'on':''}" onclick="S.tab='${t}';renderCands()">${t==='all'?'ทั้งหมด':t} <span class="muted">${t==='all'?S.candidates.length:S.candidates.filter(c=>t==='Intern'?c.JobType==='Intern':c.JobGroup===t&&c.JobType!=='Intern').length}</span></button>`).join('')}</div>
+    <input class="search" placeholder="ค้นหา ชื่อ / ID / อีเมล / มหาวิทยาลัย" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(window._qs);window._qs=setTimeout(()=>{renderCands();const s=document.querySelector('.search');s.focus();s.setSelectionRange(s.value.length,s.value.length)},250)">
+    <span class="spacer"></span>
+    <div class="tabs"><button class="${S.view==='board'?'on':''}" onclick="S.view='board';renderCands()">บอร์ด</button><button class="${S.view==='table'?'on':''}" onclick="S.view='table';renderCands()">ตาราง</button></div>
+  </div>
+  ${S.view==='board' ? `<div class="board">${stages.map(s=>{const cs=list.filter(c=>(c.Stage||'สมัครเข้ามา')===s);return `
+    <div class="col" data-stage="${s}" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="dropCard(event,this)">
+      <h4>${s}<span>${cs.length}</span></h4>
+      ${cs.map(c=>`<div class="card" draggable="true" ondragstart="event.dataTransfer.setData('text',${c.id})" onclick="openCand('${c.id}')">
+        <div class="id"><span class="dot ${c.IsRead!=='Yes'?'new':''}"></span>${esc(c.CandidateID)}</div>
+        <div class="nm">${esc(c.Title)}</div><div class="ps">${esc(c.Position)}</div>
+        <div class="ft">${c.Priority==='ด่วน'?'<span class="pill bad">ด่วน</span>':''}${resPill(c.InterviewResult||c.CaseResult||c.PrescreenResult||c.CVResult)}${caseStatus(c)}</div>
+      </div>`).join('')}
+    </div>`}).join('')}</div>`
+  : `<div class="tablewrap"><table><tr><th></th><th>ID</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>Stage</th><th>ที่มา</th><th>วันที่สมัคร</th><th>เบอร์</th><th>อีเมล</th><th>CV</th><th>พรีสกรีน</th>${showCase?'<th>Case</th>':''}<th>สัมภาษณ์</th><th>Resume</th></tr>
+     ${list.sort((a,b)=>new Date(b.AppliedDate||0)-new Date(a.AppliedDate||0)).map(c=>`<tr class="click" onclick="openCand('${c.id}')"><td><span class="dot ${c.IsRead!=='Yes'?'new':''}"></span></td><td>${esc(c.CandidateID)}</td><td>${esc(c.Title)}</td><td>${esc(c.Position)}</td><td>${stagePill(c.Stage)}</td><td>${esc(c.Source)}</td><td>${fmtD(c.AppliedDate)}</td><td>${esc(c.Phone)}</td><td>${esc(c.Email)}</td><td>${resPill(c.CVResult)}</td><td>${resPill(c.PrescreenResult)}</td>${showCase?`<td>${resPill(c.CaseResult)} ${caseStatus(c)}</td>`:''}<td>${resPill(c.InterviewResult)}</td><td>${c.ResumeLink?`<a href="${esc(c.ResumeLink)}" target="_blank" onclick="event.stopPropagation()">เปิด</a>`:''}</td></tr>`).join('')}
+     </table></div>`}`;
+}
+async function dropCard(ev, col){
+  ev.preventDefault(); col.classList.remove('drop');
+  const id=ev.dataTransfer.getData('text'), stage=col.dataset.stage, c=S.candidates.find(x=>x.id==id);
+  if(!c || c.Stage===stage) return;
+  const ch={Stage:stage, ...stageSideEffects(c, stage)};
+  await save(c, ch); renderCands();
+}
+function stageSideEffects(c, stage){
+  const ch={};
+  if (stage==='ส่ง Case' && !c.CaseSentDate){ ch.CaseSentDate=in2d(d2in(new Date().toISOString())); ch.CaseDueDate=addBusinessDays(ch.CaseSentDate, CONFIG.caseBusinessDays); }
+  return ch;
+}
+async function save(c, ch){
+  try { if(!DEMO) await updateItem(CONFIG.candidatesListId, c.id, ch); Object.assign(c, ch); toast('บันทึกแล้ว'); return true; }
+  catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); return false; }
+}
+
+/* ---- candidate drawer ---- */
+function openCand(id){
+  const c=S.candidates.find(x=>x.id==id); if(!c) return;
+  if (c.IsRead!=='Yes') save(c,{IsRead:'Yes'}).then(()=>{ if(S.page!=='add') render(); });
+  const caseOn = hasCase(c), intern = c.JobType==='Intern';
+  const posTitles = S.positions.map(p=>p.Title);
+  const el=document.createElement('div');
+  el.innerHTML = `<div class="overlay" onclick="closeDrawer()"></div>
+  <div class="drawer">
+    <header><div style="flex:1"><div class="muted" style="font-size:12.5px">${esc(c.CandidateID)} · ${esc(c.JobGroup)} ${esc(c.JobType)}</div><h3>${esc(c.Title)}</h3><div style="margin-top:6px">${stagePill(c.Stage)} ${caseStatus(c)}</div></div>
+      ${c.ResumeLink?`<a class="btn sm" href="${esc(c.ResumeLink)}" target="_blank">📄 Resume</a>`:''}<button class="btn sm" onclick="closeDrawer()">✕</button></header>
+    <form class="body" id="cform" onsubmit="return false">
+      <fieldset style="border-top:0"><legend>สถานะ</legend><div class="form">
+        ${f('Stage', sel('Stage',STAGES,c.Stage))}${f('Priority', sel('Priority',PRIORITY,c.Priority||'ปกติ'))}
+      </div></fieldset>
+      <fieldset><legend>ข้อมูลผู้สมัคร</legend><div class="form">
+        ${f('ชื่อ-นามสกุล', inp('Title',c.Title))}${f('ตำแหน่ง', sel('Position',posTitles.includes(c.Position)?posTitles:[c.Position,...posTitles],c.Position))}
+        ${f('เบอร์โทร', inp('Phone',c.Phone))}${f('อีเมล', inp('Email',c.Email,'email'))}
+        ${f('ที่มา', sel('Source',SOURCES,c.Source))}${f('วันที่สมัคร', inp('AppliedDate',c.AppliedDate,'date'))}
+        ${f('มหาวิทยาลัย', inp('University',c.University))}${intern?f('ชั้นปี', inp('StudyYear',c.StudyYear,'number')):f('เงินเดือนล่าสุด', inp('PreviousSalary',c.PreviousSalary,'number'))}
+        ${intern?f('เริ่มฝึกงาน', inp('StartDate',c.StartDate,'date'))+f('สิ้นสุดฝึกงาน', inp('EndDate',c.EndDate,'date')):f('เงินเดือนที่คาดหวัง', inp('ExpectedSalary',c.ExpectedSalary,'number'))+f('เริ่มงานได้', inp('StartDate',c.StartDate,'date'))}
+        ${f('Resume ใหม่ (ถ้าต้องการแทน)', '<input type="file" name="resumeFile" accept=".pdf,.doc,.docx,.jpg,.png">','full')}
+      </div></fieldset>
+      <fieldset><legend>คัดกรอง CV</legend><div class="form">${f('ผล CV', sel('CVResult',RESULTS,c.CVResult))}</div></fieldset>
+      <fieldset><legend>โทรพรีสกรีน</legend><div class="form">
+        ${f('วันที่โทร', inp('PrescreenDate',c.PrescreenDate,'date'))}${f('ผล', sel('PrescreenResult',RESULTS,c.PrescreenResult))}
+        ${f('ผู้โทร', inp('PrescreenBy',c.PrescreenBy))}<div></div>
+        ${f('บันทึก / Scorecard', `<textarea name="PrescreenComment">${esc(c.PrescreenComment)}</textarea>`,'full')}
+      </div></fieldset>
+      ${caseOn?`<fieldset><legend>Case Assignment</legend><div class="form">
+        ${f('วันที่ส่ง Case', inp('CaseSentDate',c.CaseSentDate,'date','onchange="autoDue(this)"'))}${f('กำหนดส่งคืน (5 วันทำการ)', inp('CaseDueDate',c.CaseDueDate,'date'))}
+        ${f('วันที่ได้รับคืน', inp('CaseReturnedDate',c.CaseReturnedDate,'date'))}${f('ผู้ตรวจ', inp('CaseReviewer',c.CaseReviewer))}
+        ${f('ผล Case', sel('CaseResult',RESULTS,c.CaseResult))}${f('ไฟล์ Case ที่ได้รับคืน', '<input type="file" name="caseFile">')}
+        ${c.CaseFileLink?f('ไฟล์ปัจจุบัน', `<a href="${esc(c.CaseFileLink)}" target="_blank">เปิดไฟล์ Case</a>`,'full'):''}
+        ${f('ความเห็น', `<textarea name="CaseComment">${esc(c.CaseComment)}</textarea>`,'full')}
+      </div></fieldset>`:''}
+      <fieldset><legend>สัมภาษณ์</legend><div class="form">
+        ${f('วันที่สัมภาษณ์', inp('InterviewDate',c.InterviewDate,'date'))}${f('ผล', sel('InterviewResult',RESULTS,c.InterviewResult))}
+        ${f('ผู้สัมภาษณ์', inp('Interviewers',c.Interviewers),'full')}
+        ${f('ความเห็น', `<textarea name="InterviewComment">${esc(c.InterviewComment)}</textarea>`,'full')}
+      </div></fieldset>
+      <fieldset><legend>Offer</legend><div class="form">
+        ${f('สถานะ Offer', sel('OfferStatus',OFFER,c.OfferStatus))}${f('เงินเดือนที่ Offer', inp('OfferSalary',c.OfferSalary,'number'))}
+        ${f('วันเริ่มงานที่ตกลง', inp('AgreedStartDate',c.AgreedStartDate,'date'))}
+      </div></fieldset>
+      <fieldset><legend>หมายเหตุ</legend>${f('', `<textarea name="Notes">${esc(c.Notes)}</textarea>`)}</fieldset>
+    </form>
+    <footer><button class="btn" onclick="closeDrawer()">ปิด</button><button class="btn primary" id="saveBtn" onclick="saveCand('${c.id}')">บันทึก</button></footer>
+  </div>`;
+  el.id='drawerWrap'; document.body.appendChild(el);
+}
+function closeDrawer(){ $('#drawerWrap')?.remove(); }
+function autoDue(inpEl){ const due=$('#cform [name=CaseDueDate]'); if(inpEl.value && due) due.value=d2in(addBusinessDays(in2d(inpEl.value),CONFIG.caseBusinessDays)); }
+function readForm(form){
+  const ch={};
+  for (const el of form.elements){
+    if(!el.name || el.type==='file') continue;
+    let v = el.value;
+    if (el.type==='date') v = in2d(v);
+    else if (el.type==='number') v = v===''?null:Number(v);
+    else if (v==='') v = null;
+    ch[el.name]=v;
+  }
+  return ch;
+}
+async function saveCand(id){
+  const c=S.candidates.find(x=>x.id==id), form=$('#cform'), btn=$('#saveBtn');
+  const ch=readForm(form);
+  // only send changed fields
+  for (const k of Object.keys(ch)){ const old=c[k]; const same = (k.endsWith('Date')? d2in(old)===d2in(ch[k]) : (old??null)==(ch[k]??null)); if(same) delete ch[k]; }
+  if (ch.Position){ const p=S.positions.find(p=>p.Title===ch.Position); if(p){ ch.JobGroup=p.JobGroup; ch.JobType=p.JobType; } }
+  if (ch.Stage) Object.assign(ch, stageSideEffects({...c,...ch}, ch.Stage));
+  btn.disabled=true; btn.textContent='กำลังบันทึก...';
+  try{
+    const rf=form.resumeFile?.files[0], cf=form.caseFile?.files[0];
+    if (rf && !DEMO){ const up=await uploadFile(resumeFolder({...c,...ch}), fileName(c.CandidateID,ch.Title||c.Title,rf.name), rf); ch.ResumeLink=up.webUrl; }
+    if (cf && !DEMO){ const up=await uploadFile(`${CONFIG.caseRoot}/${c.JobGroup}`, fileName(c.CandidateID,c.Title,cf.name,'Case'), cf); ch.CaseFileLink=up.webUrl; if(!ch.CaseReturnedDate && !c.CaseReturnedDate) ch.CaseReturnedDate=in2d(d2in(new Date().toISOString())); }
+    if (Object.keys(ch).length) await save(c, ch); else toast('ไม่มีอะไรเปลี่ยน');
+    closeDrawer(); render();
+  }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); btn.disabled=false; btn.textContent='บันทึก'; }
+}
+function resumeFolder(c){ return `${CONFIG.resumeRoot}/${CONFIG.resumeFolders[groupOf(c)]||CONFIG.resumeFolders[c.JobGroup]||''}`.replace(/\/$/,''); }
+function fileName(id, name, orig, tag=''){ const ext=(orig.match(/\.[^.]+$/)||[''])[0]; return `${id}_${(name||'').replace(/[\\/:*?"<>|#%]/g,'').trim()}${tag?'_'+tag:''}${ext}`; }
+
+/* ============ ADD CANDIDATE ============ */
+function renderAdd(){
+  const open=S.positions.filter(p=>p.PositionStatus==='เปิดรับ');
+  $('#main').innerHTML=`
+  <div class="top"><h2>เพิ่มผู้สมัคร</h2></div>
+  <div class="panel" style="max-width:820px">
+  <form id="aform" onsubmit="return false"><div class="form">
+    ${f('ตำแหน่ง *', `<select name="Position" onchange="addPosChanged()">${open.map(p=>`<option>${esc(p.Title)}</option>`).join('')}</select>`,'full')}
+    ${f('Candidate ID (ออกให้อัตโนมัติ)', '<input name="CandidateID" readonly>')}${f('ที่มา', sel('Source',SOURCES,'JobsDB'))}
+    ${f('ชื่อ-นามสกุล *', inp('Title','', 'text','required'))}${f('วันที่สมัคร', inp('AppliedDate',new Date().toISOString(),'date'))}
+    ${f('เบอร์โทร', inp('Phone',''))}${f('อีเมล', inp('Email','','email'))}
+    ${f('มหาวิทยาลัย', inp('University',''))}
+    <div class="f intern">${'<label>ชั้นปี</label>'+inp('StudyYear','','number')}</div>
+    <div class="f perm"><label>เงินเดือนล่าสุด</label>${inp('PreviousSalary','','number')}</div>
+    <div class="f perm"><label>เงินเดือนที่คาดหวัง</label>${inp('ExpectedSalary','','number')}</div>
+    ${f('<span class="intern">เริ่มฝึกงาน</span><span class="perm">เริ่มงานได้</span>', inp('StartDate','','date'))}
+    <div class="f intern"><label>สิ้นสุดฝึกงาน</label>${inp('EndDate','','date')}</div>
+    ${f('Resume', '<input type="file" name="resumeFile" accept=".pdf,.doc,.docx,.jpg,.png">','full')}
+    ${f('หมายเหตุ', '<textarea name="Notes"></textarea>','full')}
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><span class="muted" id="addHint" style="margin-right:auto;align-self:center;font-size:12.5px"></span><button class="btn primary" id="addBtn" onclick="addCand()">บันทึกผู้สมัคร</button></div>
+  </form></div>`;
+  addPosChanged();
+}
+function addPosChanged(){
+  const form=$('#aform'), p=S.positions.find(p=>p.Title===form.Position.value);
+  if(!p) return;
+  const intern=p.JobType==='Intern';
+  form.CandidateID.value=nextId(p.JobGroup,p.JobType);
+  form.querySelectorAll('.intern').forEach(e=>e.classList.toggle('hidden',!intern));
+  form.querySelectorAll('.perm').forEach(e=>e.classList.toggle('hidden',intern));
+  $('#addHint').textContent=`Resume จะเก็บที่ ${resumeFolder({JobGroup:p.JobGroup,JobType:p.JobType})}`;
+}
+async function addCand(){
+  const form=$('#aform'), btn=$('#addBtn');
+  if(!form.Title.value.trim()) return toast('กรอกชื่อผู้สมัครก่อน');
+  const p=S.positions.find(p=>p.Title===form.Position.value);
+  btn.disabled=true; btn.textContent='กำลังบันทึก...';
+  try{
+    await refreshQuiet();                                 // get latest IDs right before issuing one
+    const id=nextId(p.JobGroup,p.JobType);
+    const ch=readForm(form); delete ch.CandidateID;
+    for (const k of Object.keys(ch)) if(ch[k]===null) delete ch[k];
+    if (p.JobType==='Intern'){ delete ch.PreviousSalary; delete ch.ExpectedSalary; } else { delete ch.StudyYear; delete ch.EndDate; }
+    Object.assign(ch,{CandidateID:id, JobGroup:p.JobGroup, JobType:p.JobType, Stage:'สมัครเข้ามา', IsRead:'No', Priority:'ปกติ'});
+    const rf=form.resumeFile.files[0];
+    if (rf && !DEMO){ const up=await uploadFile(resumeFolder(ch), fileName(id,ch.Title,rf.name), rf); ch.ResumeLink=up.webUrl; }
+    const item = DEMO ? {id:String(Date.now()),...ch} : await createItem(CONFIG.candidatesListId, ch);
+    S.candidates.push({...ch, ...item});
+    toast(`เพิ่ม ${id} แล้ว`); S.tab='all'; go('candidates');
+  }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); btn.disabled=false; btn.textContent='บันทึกผู้สมัคร'; }
+}
+
+/* ============ POSITIONS ============ */
+function renderPositions(){
+  $('#main').innerHTML=`
+  <div class="top"><h2>ตำแหน่งงาน</h2><button class="btn primary" onclick="openPos()">+ เพิ่มตำแหน่ง</button></div>
+  <div class="tablewrap"><table><tr><th>รหัส</th><th>ตำแหน่ง</th><th>กลุ่ม</th><th>ประเภท</th><th>ระดับ</th><th>สถานะ</th><th>เงินเดือน</th><th>ผู้สมัคร</th></tr>
+  ${S.positions.map(p=>`<tr class="click" onclick="openPos('${p.id}')"><td>${esc(p.PositionID)}</td><td>${esc(p.Title)}</td><td>${esc(p.JobGroup)}</td><td>${esc(p.JobType)}</td><td>${esc(p.JobLevel)}</td><td><span class="pill ${p.PositionStatus==='เปิดรับ'?'ok':''}">${esc(p.PositionStatus)}</span></td><td>${p.SalaryMin?`${Number(p.SalaryMin).toLocaleString()}–${Number(p.SalaryMax||0).toLocaleString()}`:''}</td><td>${S.candidates.filter(c=>c.Position===p.Title).length}</td></tr>`).join('')}
+  </table></div>`;
+}
+function openPos(id){
+  const p = id ? S.positions.find(x=>x.id==id) : {PositionID:nextPosId(), JobType:'Permanent', JobGroup:'IA', JobLevel:'Associate', PositionStatus:'เปิดรับ', Headcount:1, PostedDate:new Date().toISOString(), Channels:'career@mandsullivan.com'};
+  const el=document.createElement('div'); el.id='drawerWrap';
+  el.innerHTML=`<div class="overlay" onclick="closeDrawer()"></div><div class="modal"><header>${id?'แก้ไขตำแหน่ง':'เพิ่มตำแหน่ง'}</header>
+  <form class="body" id="pform" onsubmit="return false"><div class="form">
+    ${f('รหัสตำแหน่ง', inp('PositionID',p.PositionID,'text','readonly'))}${f('สถานะ', sel('PositionStatus',POS_STATUS,p.PositionStatus))}
+    ${f('ชื่อตำแหน่ง *', inp('Title',p.Title),'full')}
+    ${f('กลุ่ม', sel('JobGroup',GROUPS,p.JobGroup))}${f('ประเภท', sel('JobType',['Permanent','Intern'],p.JobType))}
+    ${f('ระดับ', sel('JobLevel',LEVELS,p.JobLevel))}${f('จำนวนที่รับ', inp('Headcount',p.Headcount,'number'))}
+    ${f('Hiring Manager', inp('HiringManager',p.HiringManager))}${f('ผู้ดูแล (HR)', inp('Owner',p.Owner))}
+    ${f('วันที่ประกาศ', inp('PostedDate',p.PostedDate,'date'))}${f('วันที่ต้องการให้เริ่มงาน', inp('TargetStartDate',p.TargetStartDate,'date'))}
+    ${f('เงินเดือนต่ำสุด', inp('SalaryMin',p.SalaryMin,'number'))}${f('เงินเดือนสูงสุด', inp('SalaryMax',p.SalaryMax,'number'))}
+    ${f('ช่องทางรับสมัคร', inp('Channels',p.Channels),'full')}
+    ${f('JD', `<textarea name="JD" style="min-height:120px">${esc(p.JD)}</textarea>`,'full')}
+    ${f('คุณสมบัติ', `<textarea name="Requirement" style="min-height:120px">${esc(p.Requirement)}</textarea>`,'full')}
+    ${f('หมายเหตุ', `<textarea name="Notes">${esc(p.Notes)}</textarea>`,'full')}
+  </div></form>
+  <footer><button class="btn" onclick="closeDrawer()">ยกเลิก</button><button class="btn primary" id="psave" onclick="savePos('${id||''}')">บันทึก</button></footer></div>`;
+  document.body.appendChild(el);
+}
+function nextPosId(){ const y=new Date().getFullYear()+543; let m=0; for(const p of S.positions){ const r=(p.PositionID||'').match(new RegExp('^POS-'+y+'-(\\d+)$')); if(r) m=Math.max(m,+r[1]); } return `POS-${y}-${String(m+1).padStart(2,'0')}`; }
+async function savePos(id){
+  const ch=readForm($('#pform')); if(!ch.Title) return toast('กรอกชื่อตำแหน่งก่อน');
+  const btn=$('#psave'); btn.disabled=true;
+  try{
+    if (id){ const p=S.positions.find(x=>x.id==id); if(!DEMO) await updateItem(CONFIG.positionsListId,id,posToFields(ch)); Object.assign(p,ch); }
+    else { const it = DEMO?{id:String(Date.now())}:await createItem(CONFIG.positionsListId,posToFields(ch)); S.positions.push({...ch,id:it.id}); }
+    toast('บันทึกแล้ว'); closeDrawer(); renderPositions();
+  }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); btn.disabled=false; }
+}
+
+/* ============ START ============ */
+async function refreshQuiet(){ if(!DEMO) await loadAll(); }
+async function refresh(){ $('#main').innerHTML='<div class="loading">กำลังโหลด...</div>'; try{ await loadAll(); }catch(e){ toast('โหลดข้อมูลไม่สำเร็จ: '+e.message); } render(); }
+async function start(){
+  document.getElementById('login').classList.add('hidden'); document.getElementById('app').classList.remove('hidden');
+  if(!DEMO){ const me=await gfetch('/me').catch(()=>({displayName:account?.name,mail:account?.username})); S.me=me; }
+  $('#meName').textContent=S.me.displayName||''; $('#meMail').textContent=S.me.mail||S.me.userPrincipalName||'';
+  go(new URLSearchParams(location.search).get('page')||'dashboard'); refresh();
+}
+(async()=>{ if (await initAuth()) start(); })();
+
+/* ============ DEMO DATA ============ */
+function demoData(){
+  const iso=(y,m,d)=>new Date(y,m-1,d,12).toISOString();
+  S.positions=[
+    {id:'1',PositionID:'POS-2569-01',Title:'Insight and Advisory (Qualitative Focus)-Associate',JobGroup:'IA',JobType:'Permanent',JobLevel:'Associate',PositionStatus:'เปิดรับ',SalaryMin:23000,SalaryMax:30000,Headcount:1},
+    {id:'2',PositionID:'POS-2569-02',Title:'Project Manager-Senior Associate',JobGroup:'PM',JobType:'Permanent',JobLevel:'Senior',PositionStatus:'ปิดรับ',Headcount:1},
+    {id:'4',PositionID:'POS-2569-04',Title:'Project Manager-Associate',JobGroup:'PM',JobType:'Permanent',JobLevel:'Associate',PositionStatus:'เปิดรับ',SalaryMin:23000,SalaryMax:30000,Headcount:1},
+    {id:'5',PositionID:'POS-2569-05',Title:'Business Development-Associate',JobGroup:'BD',JobType:'Permanent',JobLevel:'Associate',PositionStatus:'ปิดรับ',Headcount:1},
+    {id:'6',PositionID:'POS-2569-06',Title:'Insight and Advisory-Intern',JobGroup:'IA',JobType:'Intern',JobLevel:'Intern',PositionStatus:'เปิดรับ',Headcount:1}];
+  const n=new Date(), t=(k)=>{const d=new Date(n);d.setDate(d.getDate()+k);d.setHours(12);return d.toISOString();};
+  S.candidates=[
+    {id:'1',CandidateID:'PM2569-01',Title:'ทดสอบ หนึ่ง',Position:'Project Manager-Associate',JobGroup:'PM',JobType:'Permanent',Source:'JobsDB',AppliedDate:t(-2),Phone:'080-000-0000',Email:'test@example.com',Stage:'สมัครเข้ามา',IsRead:'No',Priority:'ปกติ'},
+    {id:'2',CandidateID:'PM2569-02',Title:'ทดสอบ สอง',Position:'Project Manager-Associate',JobGroup:'PM',JobType:'Permanent',Source:'Email (career@)',AppliedDate:t(-6),Stage:'ส่ง Case',CaseSentDate:t(-8),CaseDueDate:t(-1),IsRead:'Yes',CVResult:'Pass',PrescreenResult:'Pass',Priority:'ด่วน'},
+    {id:'3',CandidateID:'INIA2569-01',Title:'ทดสอบ สาม',Position:'Insight and Advisory-Intern',JobGroup:'IA',JobType:'Intern',Source:'Google Form (Intern)',AppliedDate:t(-3),University:'Thammasat University',StudyYear:4,Stage:'คัดกรอง CV',IsRead:'No',Priority:'ปกติ'},
+    {id:'4',CandidateID:'IA2569-01',Title:'ทดสอบ สี่',Position:'Insight and Advisory (Qualitative Focus)-Associate',JobGroup:'IA',JobType:'Permanent',Source:'Website',AppliedDate:t(-12),Stage:'นัดสัมภาษณ์',InterviewDate:t(3),IsRead:'Yes',CVResult:'Pass',PrescreenResult:'Pass',CaseResult:'Pass',Priority:'ปกติ'}];
+}
+</script>
+</body>
+</html>
